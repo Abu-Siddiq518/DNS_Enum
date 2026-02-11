@@ -13,7 +13,9 @@ import os
 import subprocess
 import platform
 import datetime
-from config import OPENROUTER_API_KEY, OPENROUTER_BASE_URL, OPENROUTER_MODEL
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
@@ -484,17 +486,17 @@ If a module wasn't run (e.g., ports = empty), acknowledge it and tell the user t
 def call_openrouter(messages: list, stream: bool = False):
     """Send chat messages to OpenRouter API."""
     headers = {
-        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+        "Authorization": f"Bearer {os.environ.get('OPENROUTER_API_KEY')}",
         "Content-Type":  "application/json",
         "HTTP-Referer":  "http://localhost:5000",
         "X-Title":       "DomainRecon Suite",
     }
     payload = {
-        "model":    OPENROUTER_MODEL,
+        "model":    os.environ.get('OPENROUTER_MODEL'),
         "messages": messages,
         "stream":   stream,
     }
-    resp = requests.post(OPENROUTER_BASE_URL, headers=headers,
+    resp = requests.post(os.environ.get('OPENROUTER_BASE_URL'), headers=headers,
                          json=payload, timeout=60, stream=stream)
     resp.raise_for_status()
     return resp
@@ -669,4 +671,6 @@ RULES:
 
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=os.environ.get('DEBUG', 'False').lower() == 'true',
+             host=os.environ.get('APP_HOST', '0.0.0.0'),
+             port=int(os.environ.get('APP_PORT', 5000)))
